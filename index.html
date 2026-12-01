@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en-SG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pet-Care Station Explorer</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#eef2f7;color:#0f172a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:18px;line-height:1.45}
+#app{max-width:1200px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:1.45rem;margin:4px 0}
+h2{font-size:1.35rem;margin:0 0 10px}
+h3{font-size:1.05rem;margin:0 0 6px}
+p{margin:6px 0}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;justify-content:space-between}
+.pts{background:#fef9c3;border:2px solid #854d0e;border-radius:999px;padding:4px 14px;font-weight:700;margin:4px 0}
+.ribbon{background:#fef3c7;border:2px solid #92400e;border-radius:12px;padding:6px 12px;font-size:.92rem;margin:4px 0}
+.pbar{height:12px;background:#cbd5e1;border-radius:8px;overflow:hidden;border:1px solid #475569}
+.pbar div{height:100%;background:#1d4ed8}
+.steps{list-style:none;display:flex;gap:8px;padding:0;margin:8px 0 2px}
+.stepbtn{min-width:44px;min-height:44px;border-radius:50%;border:2px solid #1e293b;background:#fff;font-weight:700;font-size:1rem;cursor:pointer}
+.stepbtn.cur{background:#1d4ed8;color:#fff}
+.stepbtn.past{background:#dcfce7}
+.ptxt{font-size:.92rem;color:#334155;margin:2px 0 10px}
+.card{background:#fff;border:2px solid #cbd5e1;border-radius:16px;padding:14px 16px;margin:10px 0}
+.learn{background:#eff6ff;border-left:8px solid #1d4ed8;border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.learn ul{margin:6px 0 0;padding-left:22px}
+button{font:inherit;color:#0f172a}
+.btn,.opt,.chip,.tab{min-height:48px;padding:8px 16px;border:2px solid #1e293b;border-radius:12px;background:#fff;font-weight:600;cursor:pointer}
+.btn.primary{background:#1d4ed8;color:#fff;border-color:#1e3a8a}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chip.on,.tab.on{background:#1e293b;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.opt{display:block;width:100%;text-align:left;margin:6px 0}
+.opt.tried{background:#fee2e2;border-color:#991b1b}
+.opt.right{background:#dcfce7;border-color:#166534}
+.opt.picked{background:#dbeafe;border-color:#1d4ed8}
+button:focus-visible,summary:focus-visible,circle:focus-visible,[tabindex]:focus-visible{outline:4px solid #7c2d12;outline-offset:3px;box-shadow:0 0 0 7px #fde68a}
+.fb{margin-top:8px;padding:10px 12px;border-radius:10px;border:2px solid #475569;background:#f8fafc}
+.fb.good{background:#dcfce7;border-color:#166534}
+.fb.try{background:#fff7ed;border-color:#9a3412}
+.fb.hint{background:#fef9c3;border-color:#854d0e}
+.qmeta{font-weight:700;color:#334155;margin:0}
+.qtext{font-size:1.1rem;font-weight:600}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.fig{margin:8px 0}
+.fig svg{width:100%;height:auto;max-height:420px;background:#fff;border:2px solid #cbd5e1;border-radius:12px}
+figcaption{font-size:.95rem;color:#334155;margin-top:4px}
+details{margin-top:4px;font-size:.92rem}
+summary{cursor:pointer;min-height:32px}
+.dtitle{font-weight:700;margin:4px 0}
+.cells20,.grid100{display:grid;grid-template-columns:repeat(10,26px);gap:3px}
+.cell{width:26px;height:26px;border:2px solid #334155;border-radius:5px;background:#fff;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:.8rem;line-height:1}
+.split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:start}
+.hr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.printonly{display:none}
+textarea,input[type=text]{display:block;width:100%;font:inherit;padding:8px 10px;margin:4px 0 12px;border:2px solid #1e293b;border-radius:10px;background:#fff;color:#0f172a}
+textarea[readonly],input[readonly]{background:#f1f5f9}
+@media print{
+ body{background:#fff;font-size:12pt}
+ #content,.overlay,.dlg,#live{display:none!important}
+ #report{display:block!important;padding:0;color:#000}
+ #report h1{font-size:18pt;margin:0 0 8pt}
+ #report h2{font-size:13pt;margin:14pt 0 4pt}
+ #report p{margin:4pt 0}
+ #report .ans{border:1px solid #000;padding:8pt;min-height:40pt}
+}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:50}
+.dlg{position:fixed;left:50%;transform:translateX(-50%);z-index:70;width:min(540px,calc(100% - 24px));background:#fff;border:3px solid #1e293b;border-radius:16px;padding:14px 18px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.dlg.bot{bottom:12px}
+.dlg.top{top:12px}
+.dlg.mid{top:50%;transform:translate(-50%,-50%)}
+.dlg h2{margin:2px 0 6px}
+.gl{position:relative;z-index:60;outline:5px solid #facc15;outline-offset:4px;border-radius:10px;box-shadow:0 0 0 10px rgba(250,204,21,.4)}
+.mods{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;margin:8px 0}
+.steps-list{background:#f8fafc;border:2px solid #cbd5e1;border-radius:10px;padding:8px 14px;margin:8px 0}
+.big{font-size:1.5rem;font-weight:800}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.mini{border:2px solid #cbd5e1;border-radius:12px;padding:8px;background:#fff}
+.mini svg{width:90px;height:64px}
+.flip{width:100%;text-align:left;min-height:56px;padding:10px 14px;border:2px solid #1e293b;border-radius:12px;background:#fff;cursor:pointer;font-weight:600;margin:6px 0}
+.flip.open{background:#eff6ff}
+.go{background:#dcfce7;border:3px solid #166534;border-radius:14px;padding:12px 16px;margin-top:12px}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+@media (max-width:600px){body{font-size:17px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="live" class="sr" aria-live="polite" role="status"></div>
+<script>
+'use strict';
+/* ===== Invented practice data ===== */
+var C=[
+ {id:'cost',name:'Ongoing costs',lab:'Ongoing costs',short:['Ongoing','costs'],n:8,color:'#1d4ed8',icon:'💰'},
+ {id:'time',name:'Daily time needed',lab:'Daily time needed',short:['Daily time','needed'],n:6,color:'#b45309',icon:'⏰'},
+ {id:'space',name:'Space at home',lab:'Space at home',short:['Space','at home'],n:4,color:'#15803d',icon:'🏠'},
+ {id:'care',name:'How to care for the pet',lab:'How to care',short:['How to care','for the pet'],n:2,color:'#7e22ce',icon:'🐾'}
+];
+var A=C.map(function(c){return c.n}); // 8,6,4,2 (total 20)
+
+function gcd(a,b){return b?gcd(b,a%b):a}
+function sum(a){return a.reduce(function(x,y){return x+y},0)}
+var NAMES=C.map(function(c){return c.name});
+
+/* ===== State ===== */
+var st={step:0,confirm:false,ans:{name:'',g:'',m:'',r:''},sub:false,err:'',gret:0,guide:0,fshown:1,pts:0,paid:{},stepPaid:{},qi:[0,0,0,0,0,0],solved:{},tried:{},hint:{},fb:{},
+  sel:'cost',chart:'pie',term:null,flip:{}};
+function K(){var s=st.step;return s+'-'+st.qi[s]}
+function curQ(){var s=SECS[st.step];return s.qs?s.qs[st.qi[st.step]]:null}
+function showHl(){var k=K();return !!(st.solved[k]||st.hint[k])}
+
+/* ===== Chart helpers ===== */
+function fig(svg,cap,desc){
+  return '<figure class="fig">'+svg+'<figcaption>'+cap+'</figcaption><details><summary>Text description of this graph</summary><p>'+desc+'</p></details></figure>';
+}
+function barSVG(vals,o){
+  o=o||{};var hl=o.hl||[],gd=o.guides||[];
+  var W=560,H=340,L=64,R=18,T=16,Bm=72,max=10,pw=W-L-R,ph=H-T-Bm;
+  function y(v){return T+ph-v/max*ph}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+o.label+'"><title>'+o.label+'</title>';
+  for(var v=0;v<=max;v++){
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v%5===0?'#94a3b8':'#e2e8f0')+'" stroke-width="1"/>';
+    s+='<line x1="'+(L-6)+'" x2="'+L+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#0f172a" stroke-width="2"/>';
+    s+='<text x="'+(L-10)+'" y="'+(y(v)+5)+'" text-anchor="end" font-size="15" font-weight="700" fill="#0f172a">'+v+'</text>';
+  }
+  s+='<line x1="'+L+'" x2="'+L+'" y1="'+T+'" y2="'+y(0)+'" stroke="#0f172a" stroke-width="3"/>';
+  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="#0f172a" stroke-width="3"/>';
+  s+='<text transform="translate(16 '+(T+ph/2)+') rotate(-90)" text-anchor="middle" font-size="15" font-weight="700">Number of visitors</text>';
+  var slot=pw/4,bw=slot*0.55;
+  vals.forEach(function(v,i){
+    var x=L+i*slot+(slot-bw)/2;
+    s+='<rect x="'+x+'" y="'+y(v)+'" width="'+bw+'" height="'+(v/max*ph)+'" fill="'+C[i].color+'" stroke="'+(hl.indexOf(i)>=0?'#000':'#fff')+'" stroke-width="'+(hl.indexOf(i)>=0?5:1)+'"/>';
+    s+='<text text-anchor="middle" font-size="14" font-weight="700"><tspan x="'+(x+bw/2)+'" y="'+(y(0)+22)+'">'+C[i].short[0]+'</tspan><tspan x="'+(x+bw/2)+'" y="'+(y(0)+40)+'">'+C[i].short[1]+'</tspan></text>';
+  });
+  gd.forEach(function(g){
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="#b91c1c" stroke-width="3" stroke-dasharray="8 6"/>';
+  });
+  if(gd.length===2){
+    var bx=W-R-8;
+    s+='<line x1="'+bx+'" x2="'+bx+'" y1="'+y(gd[0])+'" y2="'+y(gd[1])+'" stroke="#b91c1c" stroke-width="5"/>';
+  }
+  s+='<text x="'+(L+pw/2)+'" y="'+(H-8)+'" text-anchor="middle" font-size="15" font-weight="700">Main question chosen</text>';
+  return s+'</svg>';
+}
+function pieSVG(vals,o){
+  o=o||{};var hl=o.hl||[];
+  var W=560,H=340,cx=280,cy=172,r=106,tot=sum(vals),a0=0;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+o.label+'"><title>'+o.label+'</title>';
+  vals.forEach(function(v,i){
+    var a1=a0+v/tot*2*Math.PI,am=(a0+a1)/2;
+    var off=hl.indexOf(i)>=0?14:0,dx=off*Math.sin(am),dy=-off*Math.cos(am);
+    var px=function(a){return (cx+r*Math.sin(a)).toFixed(1)},py=function(a){return (cy-r*Math.cos(a)).toFixed(1)};
+    var large=(a1-a0)>Math.PI?1:0;
+    s+='<g transform="translate('+dx.toFixed(1)+' '+dy.toFixed(1)+')"><path d="M'+cx+' '+cy+'L'+px(a0)+' '+py(a0)+'A'+r+' '+r+' 0 '+large+' 1 '+px(a1)+' '+py(a1)+'Z" fill="'+C[i].color+'" stroke="'+(off?'#000':'#fff')+'" stroke-width="'+(off?4:3)+'"/>';
+    s+='</g>';
+    var lr=r+16+off,lx=cx+lr*Math.sin(am),ly=cy-lr*Math.cos(am),sn=Math.sin(am);
+    var anc=sn>0.15?'start':(sn<-0.15?'end':'middle');
+    s+='<text text-anchor="'+anc+'" font-size="14" fill="#0f172a"><tspan x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" font-weight="800">'+C[i].lab+'</tspan></text>';
+    a0=a1;
+  });
+  return s+'</svg>';
+}
+function descBar(vals){
+  return 'The vertical axis shows the number of visitors from 0 to 10. '+C.map(function(c,i){return c.name+': '+vals[i]}).join('; ')+'.';
+}
+function descPie(vals){
+  return 'The whole circle is all '+sum(vals)+' responses, divided into 4 categories: '+C.map(function(c){return c.name}).join(', ')+'.';
+}
+
+function sqs(n,d,color){
+  var h='';
+  for(var i=0;i<d;i++)h+='<span class="cell" style="'+(i<n?'background:'+color:'')+'">'+(i<n?'\u2714':'')+'</span>';
+  return '<div class="'+(d>=100?'grid100':'cells20')+'">'+h+'</div>';
+}
+function modelHTML(n){
+  return '<div class="mods"><div><p class="dtitle">'+n+' out of 20 (\u2714 = chose this)</p>'+sqs(n,20,'#1d4ed8')+'</div><div><p class="dtitle">'+(n*5)+' out of 100</p>'+sqs(n*5,100,'#1d4ed8')+'</div></div>';
+}
+
+/* ===== Section visuals ===== */
+function vis0(){
+  var faces='';for(var i=0;i<20;i++)faces+='<span aria-hidden="true" style="font-size:1.5rem">\ud83d\ude42</span>';
+  return '<p>Welcome to the <strong>school pet-care information station</strong>!</p><p>You will meet <strong>20 visitors</strong> who are thinking about adopting a pet.</p><p aria-hidden="true">'+faces+'</p><p>Your job: go through each step and answer some questions about what the visitors told us. Then you will be ready for the next activity.</p><p>Press <strong>Next</strong> to begin.</p>';
+}
+function vis1(){
+  var c=C.filter(function(x){return x.id===st.sel})[0];
+  var g=gcd(c.n,20),sn=c.n/g,sd=20/g,pct=c.n*5;
+  var seq=[20,sd];if(sd!==10)seq.push(10);seq.push(100);
+  var shown=Math.min(st.fshown,seq.length),i;
+  var h='<p class="dtitle">Pick a concern to explore (20 visitors in all):</p><div class="row">';
+  C.forEach(function(x){h+='<button class="chip '+(x.id===st.sel?'on':'')+'" data-act="sel" data-c="'+x.id+'" data-id="c'+x.id+'" aria-pressed="'+(x.id===st.sel)+'">'+x.icon+' '+x.name+'</button>'});
+  h+='</div><p class="big">'+c.n+' out of 20 visitors chose \u201c'+c.name+'\u201d</p><div class="mods">';
+  for(i=0;i<shown;i++){
+    var d=seq[i],nn=c.n*d/20;
+    h+='<div><p class="dtitle">'+nn+' out of '+d+(i===0?' visitors (\u2714 = chose this)':'')+'</p>'+sqs(nn,d,c.color)+'</div>';
+  }
+  h+='</div><div class="steps-list"><p>Start with the fraction of all visitors: <strong>'+c.n+'/20</strong></p>';
+  for(i=1;i<shown;i++){
+    var d2=seq[i],pd=seq[i-1],n2=c.n*d2/20,pn=c.n*pd/20;
+    h+='<p><strong>'+pn+'/'+pd+' = '+n2+'/'+d2+'</strong> ('+(d2<pd?'divide top and bottom by '+(pd/d2):'multiply top and bottom by '+(d2/pd))+')</p>';
+  }
+  if(shown===seq.length)h+='<p class="big">'+c.n+'/20 = '+sn+'/'+sd+' = '+pct+'%</p><p>A percentage is a fraction changed into a part of a whole with a base of 100.</p>';
+  h+='</div><div class="row"><button class="btn primary" data-act="fnext" data-id="fnext"'+(shown===seq.length?' aria-disabled="true"':'')+'>'+(shown===seq.length?'\u2714 All steps shown':'Show the next step \u279c')+'</button><button class="btn" data-act="freset" data-id="freset">Start over</button></div>';
+  return h;
+}
+function vis2(){
+  var q=curQ(),hl=showHl()&&q.hl?q.hl:[],gd=showHl()&&q.guides?q.guides:[];
+  var h='<div class="row" role="group" aria-label="Choose a graph"><button class="tab '+(st.chart==='pie'?'on':'')+'" data-act="chart" data-v="pie" data-id="tpie" aria-pressed="'+(st.chart==='pie')+'">🥧 Pie chart</button><button class="tab '+(st.chart==='bar'?'on':'')+'" data-act="chart" data-v="bar" data-id="tbar" aria-pressed="'+(st.chart==='bar')+'">📊 Bar graph</button></div><p class="dtitle">Imaginary station: 20 visitors, one main question each (invented practice data)</p>';
+  if(st.chart==='bar') h+=fig(barSVG(A,{hl:hl,guides:gd,label:'Bar graph of the station survey'}),'The tops of the bars sit on the vertical axis, which starts at 0.',descBar(A));
+  else h+=fig(pieSVG(A,{hl:hl,label:'Pie chart of the station survey'}),'The whole circle = all 20 responses, divided into 4 categories.',descPie(A));
+  return h;
+}
+function miniPie(){return '<svg viewBox="0 0 90 64" aria-hidden="true"><circle cx="45" cy="32" r="28" fill="#1d4ed8"/><path d="M45 32L45 4A28 28 0 0 1 73 32Z" fill="#b45309" stroke="#fff" stroke-width="2"/><path d="M45 32L73 32A28 28 0 0 1 45 60Z" fill="#15803d" stroke="#fff" stroke-width="2"/></svg>'}
+function miniBar(){return '<svg viewBox="0 0 90 64" aria-hidden="true"><line x1="10" y1="4" x2="10" y2="56" stroke="#0f172a" stroke-width="2"/><line x1="10" y1="56" x2="86" y2="56" stroke="#0f172a" stroke-width="2"/><rect x="18" y="14" width="12" height="42" fill="#1d4ed8"/><rect x="36" y="26" width="12" height="30" fill="#1d4ed8"/><rect x="54" y="38" width="12" height="18" fill="#1d4ed8"/><rect x="72" y="46" width="12" height="10" fill="#1d4ed8"/></svg>'}
+function vis4(){
+  return '<div class="minis"><div class="mini">'+miniPie()+'<p><strong>Pie chart</strong><br>See parts of one whole.</p></div><div class="mini">'+miniBar()+'<p><strong>Bar graph</strong><br>Compare separate categories.</p></div></div>';
+}
+function esc(t){return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function nl(t){return esc(t).replace(/\n/g,'<br>')}
+function formHTML(){
+  var A=st.ans,dis=st.sub?' readonly':'';
+  function ta(id,label){return '<label for="'+id+'"><strong>'+label+'</strong></label><textarea id="'+id+'" data-field="'+id+'" data-id="'+id+'" rows="3" maxlength="400"'+dis+'>'+esc(A[id])+'</textarea>'}
+  var h='<div class="steps-list"><h3>\u270d My answers</h3><label for="name"><strong>Your name and class</strong></label><input type="text" id="name" data-field="name" data-id="name" maxlength="60" value="'+esc(A.name)+'"'+dis+'>'+
+    ta('g','1. Choose one graph (pie chart or bar graph). When is it useful?')+
+    ta('m','2. Write one careful message for a future pet owner. Use a number from the station data.')+
+    ta('r','3. What is one thing you want to remember about fractions or percentages?');
+  if(st.err)h+='<p class="fb try" role="alert">'+st.err+'</p>';
+  if(!st.sub)h+='<div class="row"><button class="btn primary" data-act="submit" data-id="submit">\u2714 Submit my answers</button></div>';
+  else h+='<p class="fb good">\u2705 Submitted! Now save your answers as a PDF.</p><div class="row"><button class="btn primary" data-act="print" data-id="print">\ud83d\udda8 Save as PDF</button><button class="btn" data-act="edit" data-id="edit">\u270f Edit my answers</button></div><p>In the window that opens, choose <strong>Save as PDF</strong> as the printer. If nothing opens, press Ctrl + P (Cmd + P on a Mac).</p>';
+  return h+'</div>';
+}
+function reportHTML(){
+  var A=st.ans,tot=0,ok=0;
+  SECS.forEach(function(sc,si){if(sc.qs)sc.qs.forEach(function(q,qi){tot++;if(st.solved[si+'-'+qi])ok++})});
+  var d=new Date().toLocaleDateString('en-SG',{day:'numeric',month:'long',year:'numeric'});
+  return '<div id="report" class="printonly"><h1>Pet-Care Station Explorer \u2013 My Summary</h1><p><strong>Name:</strong> '+(esc(A.name)||'______________')+' &nbsp;&nbsp; <strong>Date:</strong> '+d+'</p><p><strong>Points:</strong> '+st.pts+' &nbsp;&nbsp; <strong>Questions answered correctly:</strong> '+ok+' of '+tot+'</p>'+
+    '<h2>1. Choose one graph. When is it useful?</h2><p class="ans">'+nl(A.g)+'</p>'+
+    '<h2>2. A careful message for a future pet owner</h2><p class="ans">'+nl(A.m)+'</p>'+
+    '<h2>3. One thing I want to remember</h2><p class="ans">'+nl(A.r)+'</p>'+
+    '<p><em>All numbers in the station survey were invented for practice.</em></p></div>';
+}
+function vis5(){
+  var cards=[
+   ['\ud83d\udcca Bar graph','Use it to <strong>compare categories</strong>, especially close ones. Read heights on an axis that starts at 0.','Ask: Which is highest? How much bigger is it than another?'],
+   ['\ud83e\udd67 Pie chart','Use it to show <strong>each part of a whole</strong> (like 8 of 20 = 40%). Close slices are hard to compare.','Ask: What share of the whole is each part?']
+  ];
+  var h='<p class=\"big\">\u2b50 You collected '+st.pts+' points!</p><p>Tap each card to see a question to ask yourself.</p>';
+  cards.forEach(function(c,i){h+='<button class="flip '+(st.flip[i]?'open':'')+'" data-act="flip" data-i="'+i+'" data-id="f'+i+'" aria-expanded="'+!!st.flip[i]+'"><strong>'+c[0]+'</strong> \u2013 '+c[1]+(st.flip[i]?'<br><em>'+c[2]+'</em>':'')+'</button>'});
+  h+='<div class="steps-list"><p><strong>\ud83d\udcdd Summary</strong></p><ul><li><strong>Fraction:</strong> part of a whole. 8 of 20 visitors is 8/20 = 2/5.</li><li><strong>Percentage:</strong> a fraction changed into a part of a whole with a base of 100. 8/20 = 40/100 = 40%.</li></ul></div>';
+  h+=formHTML();
+  h+='<div class="go"><h3>\ud83c\udf89 You are ready!</h3><p>Next, open the <strong>LCA Math SLS module planning</strong> activity. Use the same thinking: <em>What do I want my audience to notice, and which graph helps them see it?</em></p></div>';
+  return h;
+}
+
+/* ===== Sections and questions ===== */
+function O(t,ok,fb){return {t:t,ok:ok,fb:fb}}
+var SECS=[
+ {title:'Welcome to the station',short:'Welcome',icon:'\ud83d\udc3e',mins:2,
+  learn:'<p>You are visiting a <strong>school pet-care information station</strong>. Work through the steps one by one: read the <strong>Learn first</strong> note, explore the graphs, then answer the questions.</p><p>You can try again and use <strong>Show me</strong> for help.</p>',
+  visual:vis0},
+ {title:'Numbers, fractions and percentages',short:'Fractions',icon:'\ud83e\uddee',mins:3,
+  learn:'<p>A <strong>fraction</strong> shows part of a whole. The whole here is all 20 visitors, so 8 visitors is <strong>8/20</strong>.</p>',
+  visual:vis1,
+  qs:[
+   {model:10,text:'What if 10 of the 20 visitors chose a concern? What percentage is that?',
+    hintFb:'Multiply top and bottom by 5: 10/20 = 50/100 = 50%. The model shows 50 of 100 squares.',
+    opts:[O('10%',false,'10 is the count. Out of 100, multiply by 5: 10 \u00d7 5 = 50.'),O('20%',false,'20 is the total number of visitors, not the percentage.'),O('50%',true,'10/20 = 1/2 = 50/100 = 50%.'),O('100%',false,'100% would mean all 20 visitors.')]},
+   {model:5,text:'What if 5 of the 20 visitors chose a concern? What percentage is that?',
+    hintFb:'20 \u00d7 5 = 100, so 5 \u00d7 5 = 25. That gives 25/100 = 25%.',
+    opts:[O('5%',false,'5 is the count. Scale to 100 by multiplying by 5.'),O('15%',false,'Not quite. Multiply the count by 5: 5 \u00d7 5 = 25.'),O('25%',true,'5/20 = 1/4 = 25/100 = 25%.'),O('50%',false,'50% would be 10 visitors, not 5.')]},
+   {stretch:true,model:12,text:'What if 12 of the 20 chose a concern? Which is correct?',
+    hintFb:'Divide top and bottom by 4: 12/20 = 3/5. Multiply top and bottom by 5: 12/20 = 60/100.',
+    opts:[O('3/5 = 60%',true,'12/20 = 3/5 = 60/100 = 60%.'),O('6/10 = 12%',false,'6/10 is the same fraction as 12/20, but it equals 60%, not 12%.'),O('12/100 = 12%',false,'12 is the count out of 20. Out of 100 it would be 60.'),O('2/3 = 67%',false,'2/3 is not the same as 12/20.')]}
+  ]},
+ {title:'Two views of the survey',short:'Pie and bar',icon:'\ud83d\udcca',mins:4,
+  learn:'<p>A <strong>pie chart</strong> shows the whole as a circle. Each slice is a part of all 20 choices.</p><p>A <strong>bar graph</strong> compares categories. Read the height of each bar on the vertical axis, which starts at 0.</p>',
+  visual:vis2,
+  qs:[
+   {view:'pie',text:'What does a pie chart show especially well?',hintFb:'Look at the whole circle and its slices.',
+    opts:[O('How each category is a part of the whole of 20 responses',true,'Yes! The slices are the 4 categories, and together they make the whole: all 20 responses.'),O('The exact number of visitors, read off an axis',false,'That is what a bar graph is best at. A pie chart shows the parts of a whole.'),O('Tiny differences between two close slices',false,'Pie charts are not good at this. Bar graphs are better.')]},
+   {view:'bar',hl:[0],text:'Read the bar graph. Which concern was chosen by the most visitors?',hintFb:'Find the tallest bar and read its top against the axis.',
+    opts:NAMES.map(function(n,i){return O(n,i===0,i===0?'Its bar is tallest and reaches 8 on the axis.':'Compare bar tops: this one is not the tallest.')})},
+   {view:'bar',hl:[3],text:'Which concern was chosen by the fewest visitors?',hintFb:'Find the shortest bar.',
+    opts:NAMES.map(function(n,i){return O(n,i===3,i===3?'Its bar is shortest and reaches only 2.':'This bar is taller than the shortest one.')})},
+   {view:'bar',hl:[0,1],guides:[8,6],text:'How many more visitors chose Ongoing costs than Daily time needed?',hintFb:'The dashed lines show the two bar tops. Count the gap on the axis.',
+    opts:[O('1',false,'Read both bar tops again; the gap is more than 1.'),O('2',true,'Ongoing costs reaches 8 and Daily time needed reaches 6. 8 \u2212 6 = 2.'),O('3',false,'Count the gap between the dashed lines: it is 2.'),O('14',false,'14 is 8 + 6. To find how many more, subtract.')]}
+  ]},
+ {title:'Show it to your audience',short:'Choose a graph',icon:'🎯',mins:2,
+  learn:'<p>Before you choose a graph, ask yourself: <em>what do I want my audience to notice?</em> Then pick the graph that helps them see it best.</p>',
+  visual:vis4,
+  qs:[
+   {text:'🐶 A responsible owner plans before adopting. You are making a poster to help visitors notice which concern was chosen the most, and by how much. Which graph should you show?',hintFb:'Think: which graph lets you compare the heights of separate categories on one axis?',
+    opts:[O('🥧 Pie chart',false,'A pie shows shares, but finding the biggest and the gap is harder than comparing bar heights.'),O('📊 Bar graph',true,'Bars sit side by side on one axis, so the tallest is easy to spot and the gap is easy to measure.')]},
+   {text:'🐱 A pet needs money, time, space and knowledge. You want your audience to see what share of all 20 visitors chose each concern, as parts of one whole. Which graph should you show?',hintFb:'Which graph shows the whole as one shape?',
+    opts:[O('🥧 Pie chart',true,'The slices together make the whole of 20, so each share is clear.'),O('📊 Bar graph',false,'Bars compare counts, but they do not show the whole as a single shape.')]},
+   {text:'🐹 Two concerns were chosen by almost the same number of visitors. You want your audience to see clearly how different they are. Which graph should you show?',hintFb:'Which graph lets you compare two heights against one axis?',
+    opts:[O('🥧 Pie chart',false,'Two slices of almost the same size look alike, so a small difference is hard to see.'),O('📊 Bar graph',true,'Two bars can be compared against one axis, so even a small difference is clear.')]}
+  ]},
+ {title:'Ready for the next activity',short:'Ready',icon:'\ud83d\ude80',mins:1,
+  learn:'<p>You have used counts, fractions, percentages, pie charts and bar graphs. Here is the recap. Then write your answers and save them as a PDF.</p>',
+  visual:vis5}
+];
+
+/* ===== Quiz ===== */
+function quizHTML(){
+  var si=st.step,sec=SECS[si];if(!sec.qs)return '';
+  var qi=st.qi[si],q=sec.qs[qi],k=K(),solved=!!st.solved[k],tried=st.tried[k]||[],qs=sec.qs;
+  var h='<section class="card" aria-labelledby="qh"><p class="qmeta" id="qh">'+(q.stretch?'\u2b50 Stretch (optional) \u00b7 ':'')+'Question '+(qi+1)+' of '+qs.length+'</p><p class="qtext">'+q.text+'</p>';
+  if(q.model&&(solved||st.hint[k])) h+=modelHTML(q.model);
+  {
+    q.opts.forEach(function(o,j){
+      var wr=tried.indexOf(j)>=0&&!o.ok,rt=solved&&o.ok;
+      h+='<button class="opt '+(wr?'tried':'')+(rt?' right':'')+'" data-act="ans" data-j="'+j+'" data-id="opt'+j+'"'+(solved?' disabled':'')+'>'+(rt?'\u2714 ':(wr?'\u2718 ':''))+o.t+'</button>';
+    });
+  }
+  var fb=st.fb[k];
+  h+='<div class="fb '+(fb?fb.cls:'')+'">'+(fb?fb.html:'Choose an answer. You can try again as many times as you like.')+'</div>';
+  h+='<div class="row">';
+  if(!solved) h+='<button class="btn" data-act="hint" data-id="hint">\ud83d\udca1 Show me</button>';
+  if(solved&&qi<qs.length-1) h+='<button class="btn primary" data-act="nextq" data-id="nextq">Next question \u2192</button>';
+  if(solved&&qi===qs.length-1) h+='<span class="fb good" style="margin:0">\u2705 Section complete! Use \u201cNext\u201d below.</span>';
+  if(qi>0) h+='<button class="btn" data-act="prevq" data-id="prevq">\u2190 Previous question</button>';
+  h+='</div></section>';
+  return h;
+}
+
+/* ===== Render ===== */
+var app=document.getElementById('app'),live=document.getElementById('live');
+var focusId=null,focusTitle=false;
+function doReset(){
+  st.ans={name:'',g:'',m:'',r:''};st.sub=false;st.err='';st.pts=0;st.paid={};st.stepPaid={};
+  st.qi=[0,0,0,0,0,0];st.solved={};st.tried={};st.hint={};st.fb={};st.multi={};
+  st.term=null;st.flip={};st.sel='cost';st.chart='pie';st.fshown=1;st.confirm=false;
+}
+function confirmHTML(){
+  if(!st.confirm)return '';
+  return '<div class="overlay"></div><div class="dlg mid" role="alertdialog" aria-modal="true" aria-labelledby="rt" aria-describedby="rd"><h2 id="rt">\u21ba Reset everything?</h2><p id="rd">Your points and answers will be cleared and you will go back to Step 1.</p><div class="row"><button class="btn" data-act="resetno" data-id="resetno">Keep going</button><button class="btn primary" data-act="resetyes" data-id="resetyes">Yes, reset</button></div></div>';
+}
+function head(){return '<header class="top"><h1>\ud83d\udc3e Pet-Care Station Explorer</h1><div class="hr"><button class="btn" data-act="guide" data-id="guide">\u2753 How to use</button><button class="btn" data-act="reset" data-id="reset">\u21ba Reset</button><p class="pts" aria-label="Points: '+st.pts+'">\u2b50 <strong>'+st.pts+'</strong> points</p></div></header>'}
+var GUIDE=[
+ {step:null,t:['[data-act=guide]'],ic:'\ud83d\udc4b',h:'Welcome!',p:'This quick guide shows you where things are. You can skip it at any time. To see it again, press the highlighted <strong>\u2753 How to use</strong> button.'},
+ {step:null,t:['.steps','.nav'],ic:'\u27a1\ufe0f',h:'Move through the steps',p:'Press <strong>Next</strong> to go forward and <strong>Back</strong> to go back. The numbered circles at the top show which step you are on.'},
+ {step:1,t:['.learn','.split .chip','.opt'],ic:'\ud83d\udc46',h:'Read, explore, answer',p:'Read <strong>Learn first</strong>. Then tap the buttons, bars, slices and points to explore. Choose your answers in the question box beside the picture.'},
+ {step:1,t:['[data-act=hint]','.pts'],ic:'\ud83d\udca1',h:'Help and points',p:'Not right? Try again as often as you like. Stuck? Press <strong>Show me</strong>. You earn \u2b50 points for correct answers and for finishing a step.'}
+];
+function setGuideStep(){var g=GUIDE[st.guide].step;st.step=g==null?st.gret:g}
+function closeGuide(){st.guide=-1;st.step=st.gret;applyQ();focusTitle=true}
+function markGuide(){
+  if(st.guide<0)return;
+  GUIDE[st.guide].t.forEach(function(sel){[].slice.call(app.querySelectorAll('#content '+sel)).forEach(function(e){e.classList.add('gl')})});
+}
+function placeGuide(){
+  var dlg=app.querySelector('.dlg');if(!dlg)return;
+  var els=[].slice.call(app.querySelectorAll('.gl'));
+  if(!els.length){dlg.className='dlg mid';return}
+  function rects(){return els.map(function(e){return e.getBoundingClientRect()})}
+  var rs=rects(),top=Math.min.apply(null,rs.map(function(r){return r.top})),bot=Math.max.apply(null,rs.map(function(r){return r.bottom})),H=window.innerHeight;
+  if(window.scrollBy){if(bot-top<H-300)window.scrollBy(0,(top+bot)/2-H/2);else window.scrollBy(0,top-90)}
+  rs=rects();var pick='bot';
+  ['bot','top'].some(function(pos){
+    dlg.className='dlg '+pos;var d=dlg.getBoundingClientRect();
+    var bad=rs.some(function(r){return r.bottom>d.top&&r.top<d.bottom});
+    if(!bad){pick=pos;return true}return false;
+  });
+  dlg.className='dlg '+pick;
+}
+function guideHTML(){
+  if(st.guide<0)return '';
+  var g=GUIDE[st.guide],n=GUIDE.length,last=st.guide===n-1;
+  return '<div class="overlay"></div><div class="dlg mid" role="dialog" aria-modal="true" aria-labelledby="gt"><p class="qmeta">Quick guide \u00b7 '+(st.guide+1)+' of '+n+'</p><h2 id="gt"><span aria-hidden="true">'+g.ic+'</span> '+g.h+'</h2><p>'+g.p+'</p><div class="row"><button class="btn" data-act="gskip" data-id="gskip">Skip guide</button>'+(st.guide>0?'<button class="btn" data-act="gback" data-id="gback">\u2190 Back</button>':'')+'<button class="btn primary" data-act="gnext" data-id="gnext">'+(last?'Let\u2019s start!':'Next \u2192')+'</button></div></div>';
+}
+function prog(){
+  var n=SECS.length,i=st.step,s=SECS[i];
+  var h='<nav aria-label="Progress"><div class="pbar" role="progressbar" aria-valuemin="1" aria-valuemax="'+n+'" aria-valuenow="'+(i+1)+'" aria-valuetext="Step '+(i+1)+' of '+n+'"><div style="width:'+((i+1)/n*100)+'%"></div></div><ol class="steps">';
+  SECS.forEach(function(x,j){h+='<li><button class="stepbtn '+(j===i?'cur':'')+(j<i?' past':'')+'" data-act="goto" data-j="'+j+'" data-id="st'+j+'" aria-label="Step '+(j+1)+': '+x.short+'"'+(j===i?' aria-current="step"':'')+'>'+(j<i?'\u2713':(j+1))+'</button></li>'});
+  return h+'</ol><p class="ptxt">Step '+(i+1)+' of '+n+' \u00b7 '+s.title+' \u00b7 about '+s.mins+' min</p></nav>';
+}
+function render(){
+  var y=window.scrollY,s=SECS[st.step],last=st.step===SECS.length-1;
+  var qh=quizHTML(),nav='<div class="nav"><button class="btn" data-act="back" data-id="back"'+(st.step===0?' disabled':'')+'>\u2190 Back</button>'+(last?'<button class="btn primary" data-act="restart" data-id="restart">\u21ba Start again</button>':'<button class="btn primary" data-act="next" data-id="next">Next \u2192</button>')+'</div>';
+  var body='<main><section class="card"><h2 id="sec-title" tabindex="-1">'+s.icon+' '+s.title+'</h2><div class="learn"><h3>\ud83d\udcd8 Learn first</h3>'+s.learn+'</div></section>'+(qh?'<div class="split"><section class="card" aria-label="Explore the picture or graph">'+s.visual()+'</section>'+qh+'</div>':'<section class="card">'+s.visual()+'</section>')+'</main>'+nav;
+  app.innerHTML='<div id="content"'+(st.guide>=0||st.confirm?' inert aria-hidden="true"':'')+'>'+head()+prog()+body+'</div>'+guideHTML()+confirmHTML()+(st.step===SECS.length-1&&st.sub?reportHTML():'');
+  if(focusTitle){var t=document.getElementById('sec-title');t&&t.focus();window.scrollTo(0,0);focusTitle=false}
+  else{window.scrollTo(0,y);if(focusId){var e=app.querySelector('[data-id="'+focusId+'"]');if(e)e.focus({preventScroll:true})}}
+  focusId=null;
+  if(st.guide>=0){markGuide();placeGuide();live.textContent='Quick guide '+(st.guide+1)+' of '+GUIDE.length+': '+GUIDE[st.guide].h}
+}
+function applyQ(){var q=curQ();if(!q)return;if(q.view==='bar'||q.view==='pie')st.chart=q.view}
+function go(j){st.step=Math.max(0,Math.min(SECS.length-1,j));focusTitle=true;applyQ();render();live.textContent='Step '+(st.step+1)+': '+SECS[st.step].title}
+function say(k,cls,html){st.fb[k]={cls:cls,html:html};live.textContent=html.replace(/<[^>]+>/g,'')}
+
+app.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-act]');if(!el||el.disabled)return;
+  var a=el.dataset.act,k=K(),q=curQ();focusId=el.dataset.id||null;
+  switch(a){
+   case 'next':var bonus=!st.stepPaid[st.step];if(bonus){st.stepPaid[st.step]=true;st.pts+=5}go(st.step+1);if(bonus)live.textContent+=' You earned 5 points for finishing the step.';return;
+   case 'back':return go(st.step-1);
+   case 'goto':return go(+el.dataset.j);
+   case 'restart':
+   case 'resetyes':doReset();return go(0);
+   case 'reset':st.confirm=true;focusId='resetno';break;
+   case 'resetno':st.confirm=false;focusId='reset';break;
+   case 'sel':st.sel=el.dataset.c;st.fshown=1;break;
+   case 'submit':
+     var A2=st.ans;
+     if(!(A2.g.trim()&&A2.m.trim()&&A2.r.trim())){st.err='Please write an answer in all three boxes before you submit.';focusId='submit'}
+     else{st.sub=true;st.err='';focusId='print';live.textContent='Answers submitted. You can now save them as a PDF.'}
+     break;
+   case 'edit':st.sub=false;focusId='g';break;
+   case 'print':setTimeout(function(){try{window.print()}catch(e){}},50);break;
+   case 'fnext':st.fshown=Math.min(st.fshown+1,4);break;
+   case 'freset':st.fshown=1;break;
+   case 'gnext':if(st.guide<GUIDE.length-1){st.guide++;setGuideStep();focusId='gnext'}else closeGuide();break;
+   case 'gback':st.guide--;setGuideStep();focusId='gnext';break;
+   case 'gskip':closeGuide();break;
+   case 'guide':st.gret=st.step;st.guide=0;setGuideStep();focusId='gnext';break;
+   case 'chart':st.chart=el.dataset.v;break;
+   case 'flip':st.flip[el.dataset.i]=!st.flip[el.dataset.i];break;
+   case 'hint':st.hint[k]=true;say(k,'hint','\ud83d\udca1 '+q.hintFb);break;
+   case 'ans':
+     var j=+el.dataset.j,o=q.opts[j];
+     if(o.ok){st.solved[k]=true;var pp='';if(!st.paid[k]){st.paid[k]=true;var amt=q.stretch?20:10;st.pts+=amt;pp=' <strong>+'+amt+' points!</strong>'}say(k,'good','\u2705 Correct! '+o.fb+pp);focusId='nextq'}
+     else{(st.tried[k]=st.tried[k]||[]).push(j);say(k,'try','\ud83e\udd14 Not quite. '+o.fb+' Try again!')}
+     break;
+   case 'nextq':st.qi[st.step]++;applyQ();focusId=null;break;
+   case 'prevq':st.qi[st.step]--;applyQ();break;
+  }
+  render();
+});
+app.addEventListener('input',function(ev){var f=ev.target.dataset&&ev.target.dataset.field;if(f){st.ans[f]=ev.target.value;if(st.err){st.err=''}}});
+app.addEventListener('keydown',function(ev){
+  if(ev.key==='Escape'&&st.confirm){st.confirm=false;focusId='reset';render();return}
+  if(ev.key==='Escape'&&st.guide>=0){closeGuide();render();return}
+});
+focusId='gnext';render();
+</script>
+</body>
+</html>
